@@ -21,6 +21,7 @@ from mcp.server.fastmcp import FastMCP
 from github_mcp.github_client import GitHubClient
 from github_mcp.credential_store import CredentialStore
 from github_mcp.actions_tools import register_actions_tools
+from github_mcp.safety import confirm_first, install, run
 
 
 def _q(value: str, extra_safe: str = "") -> str:
@@ -41,6 +42,22 @@ mcp = FastMCP(
         "Actions includes a CI/CD pipeline suite. github_rerun_failed_jobs, "
         "github_review_Pending_deployment, and committing a generated workflow "
         "require confirm=true. Supports SSH and HTTPS clone URLs."
+    ),
+)
+
+# In read-only mode (MCP_READ_ONLY=true) only the read and local tools are registered.
+install(
+    mcp,
+    read=(
+        "github_status", "github_list_*", "github_get_*", "github_search_*", "github_compare_branches",
+        "github_check_ci_secrets_and_variables",
+    ),
+    local=(
+        "github_connect", "github_disconnect", "github_save_credentials",
+    ),
+    destructive=(
+        "github_review_Pending_deployment", "github_cancel_workflow_run", "github_update_file",
+        "github_protect_branch",
     ),
 )
 
@@ -338,6 +355,7 @@ def github_create_repo(
 
 
 @mcp.tool()
+@confirm_first("permanently delete the repository {owner}/{repo}, including its issues, pull requests and wiki.")
 def github_delete_repo(owner: str, repo: str, session_name: str = "default") -> str:
     """
     Delete a GitHub repository permanently.
@@ -688,6 +706,7 @@ def github_create_branch(
 
 
 @mcp.tool()
+@confirm_first("delete the branch \"{branch}\" from {owner}/{repo}.")
 def github_delete_branch(
     owner: str,
     repo: str,
@@ -1164,6 +1183,7 @@ def github_update_file(
 
 
 @mcp.tool()
+@confirm_first("delete the file \"{path}\" from {owner}/{repo} (branch: \"{branch}\"; empty means the default branch).")
 def github_delete_file(
     owner: str,
     repo: str,
@@ -1499,6 +1519,7 @@ def github_update_pr(
 
 
 @mcp.tool()
+@confirm_first("merge pull request #{pr_number} in {owner}/{repo} using the \"{merge_method}\" method.")
 def github_merge_pr(
     owner: str,
     repo: str,
@@ -2170,6 +2191,7 @@ def github_create_release(
 
 
 @mcp.tool()
+@confirm_first("delete release {release_id} from {owner}/{repo}.")
 def github_delete_release(
     owner: str,
     repo: str,
@@ -2686,6 +2708,7 @@ def github_get_gist(gist_id: str, session_name: str = "default") -> str:
 
 
 @mcp.tool()
+@confirm_first("permanently delete the gist {gist_id}.")
 def github_delete_gist(gist_id: str, session_name: str = "default") -> str:
     """
     Delete a gist permanently.
@@ -2791,33 +2814,7 @@ async def health_check(_request):
 
 def main() -> None:
     """Console entry point for PyPI / uvx installs and hosted HTTP containers."""
-    transport = os.environ.get("MCP_TRANSPORT", "").strip().lower()
-    if not transport:
-        if "--http" in sys.argv:
-            transport = "streamable-http"
-        elif os.environ.get("K_SERVICE"):
-            transport = "streamable-http"
-        else:
-            transport = "stdio"
-
-    if transport in ("http", "streamable-http", "sse"):
-        port = int(os.environ.get("PORT", "8080"))
-        host = os.environ.get("HOST", "0.0.0.0")
-        mcp.settings.host = host
-        mcp.settings.port = port
-        mcp.settings.stateless_http = True
-        mcp.settings.json_response = True
-        try:
-            from mcp.server.transport_security import TransportSecuritySettings
-            mcp.settings.transport_security = TransportSecuritySettings(
-                enable_dns_rebinding_protection=False,
-            )
-        except ImportError:
-            pass
-        resolved = "sse" if transport == "sse" else "streamable-http"
-        mcp.run(transport=resolved)
-    else:
-        mcp.run(transport="stdio")
+    run(mcp)
 
 
 if __name__ == "__main__":

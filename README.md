@@ -2,6 +2,8 @@
 
 > **MCP server for GitHub operations — 80 tools for repos, PRs, issues, Actions CI/CD, releases, search, and more.**
 
+[![Tests](https://github.com/Pawangunjkar/github-mcp/actions/workflows/tests.yml/badge.svg)](https://github.com/Pawangunjkar/github-mcp/actions/workflows/tests.yml)
+
 A comprehensive [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that exposes the full GitHub REST API as AI-ready tools. Connect your AI assistant (Cursor, Claude Desktop, or any MCP client) to manage GitHub through natural language.
 
 Author: **Pawan Gunjkar** (pawangunjkar@gmail.com)
@@ -10,12 +12,13 @@ Author: **Pawan Gunjkar** (pawangunjkar@gmail.com)
 
 ## 📥 Install
 
-### Option 1: PyPI / uvx (Recommended)
+### Option 1: Run with uvx (recommended)
 
-No clone required — install and run directly:
+No clone required. Install from this repository, not by name from PyPI: the PyPI package called `github-mcp`
+is a different project by another author.
 
 ```bash
-uvx github-mcp
+uvx --from git+https://github.com/Pawangunjkar/github-mcp github-mcp
 ```
 
 **Cursor / Claude Desktop** — add to `.cursor/mcp.json` or `claude_desktop_config.json`:
@@ -25,7 +28,7 @@ uvx github-mcp
   "mcpServers": {
     "github": {
       "command": "uvx",
-      "args": ["github-mcp"],
+      "args": ["--from", "git+https://github.com/Pawangunjkar/github-mcp", "github-mcp"],
       "env": {
         "GITHUB_TOKEN": "ghp_your-token-here",
         "GITHUB_PROTOCOL": "ssh"
@@ -35,15 +38,7 @@ uvx github-mcp
 }
 ```
 
-### Option 2: Smithery
-
-```bash
-npx -y @smithery/cli install github-mcp --client cursor
-```
-
-Or browse [smithery.ai](https://smithery.ai) and search for **github-mcp**.
-
-### Option 3: Clone from GitHub
+### Option 2: Clone from GitHub
 
 ```bash
 git clone https://github.com/Pawangunjkar/github-mcp.git
@@ -51,8 +46,6 @@ cd github-mcp
 uv sync
 uv run github-mcp
 ```
-
-> See [PUBLISHING.md](PUBLISHING.md) for PyPI, Smithery, and directory submission steps.
 
 ---
 
@@ -317,7 +310,7 @@ Add to `.cursor/mcp.json`:
   "mcpServers": {
     "github": {
       "command": "uvx",
-      "args": ["github-mcp"],
+      "args": ["--from", "git+https://github.com/Pawangunjkar/github-mcp", "github-mcp"],
       "env": {
         "GITHUB_TOKEN": "ghp_your-token-here",
         "GITHUB_PROTOCOL": "ssh"
@@ -353,7 +346,7 @@ Add to `claude_desktop_config.json`:
   "mcpServers": {
     "github": {
       "command": "uvx",
-      "args": ["github-mcp"],
+      "args": ["--from", "git+https://github.com/Pawangunjkar/github-mcp", "github-mcp"],
       "env": {
         "GITHUB_TOKEN": "ghp_your-token-here",
         "GITHUB_PROTOCOL": "ssh"
@@ -364,6 +357,18 @@ Add to `claude_desktop_config.json`:
 ```
 
 ---
+
+## Safety
+
+- **Read-only mode:** set `MCP_READ_ONLY=true` and only the 46 tools that cannot change anything remotely are
+  offered. The other 34 are not registered at all, so the assistant cannot call them.
+- **Preview first:** these return a preview and do nothing until they are called again with `confirm=true`:
+  `github_delete_repo`, `github_delete_branch`, `github_delete_file`, `github_merge_pr`, `github_delete_release`, `github_delete_gist`, `github_rerun_failed_jobs`, `github_review_Pending_deployment`.
+- **Tool annotations:** every tool tells the client whether it only reads or can destroy something, so clients can
+  ask before running it.
+- **HTTP mode is private by default:** it listens on `127.0.0.1`. Any other address needs `MCP_AUTH_TOKEN`, and clients
+  must send `Authorization: Bearer <token>`. For Docker: `docker run -e MCP_AUTH_TOKEN=... -p 127.0.0.1:8080:8080 ...`.
+  Set `MCP_ALLOW_UNAUTHENTICATED=true` only behind a gateway that already checks callers.
 
 ## 💡 Example Usage
 

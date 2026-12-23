@@ -124,7 +124,7 @@ class EncodingTests(GitHubTestCase):
         })
         server.github_get_file("o", "r", "docs/a b#c.md")
         self.assertEqual(self.fake.requests[-1].url.raw_path, b"/repos/o/r/contents/docs/a%20b%23c.md")
-        server.github_delete_branch("o", "r", "feature/x#1")
+        server.github_delete_branch("o", "r", "feature/x#1", confirm=True)
         self.assertEqual(self.fake.requests[-1].url.raw_path, b"/repos/o/r/git/refs/heads/feature/x%231")
 
     def test_compare_keeps_fork_prefix(self):
