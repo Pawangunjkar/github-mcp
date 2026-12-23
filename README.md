@@ -21,6 +21,15 @@ is a different project by another author.
 uvx --from git+https://github.com/Pawangunjkar/github-mcp github-mcp
 ```
 
+**Windows says "An Application Control policy has blocked this file"?** Smart App Control blocks the small `.exe` that
+`uvx` creates. Start the server through Python instead:
+
+```bash
+uvx --from git+https://github.com/Pawangunjkar/github-mcp python -m github_mcp
+```
+
+In a JSON config, use `"args": ["--from", "git+https://github.com/Pawangunjkar/github-mcp", "python", "-m", "github_mcp"]`.
+
 **Cursor / Claude Desktop** — add to `.cursor/mcp.json` or `claude_desktop_config.json`:
 
 ```json
